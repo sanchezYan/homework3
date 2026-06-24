@@ -50,8 +50,8 @@ df = df.dropna()
 print("\n===== 数据清洗完成 =====")
 
 #任务2：时间分布分析
-def task2_time_distribution(df):
-
+def time_distribution(df):
+    print("\n[任务2]:时间分布分析")
     # 仅保留上车刷卡记录（刷卡类型=0）
     df = df[df["刷卡类型"] == 0]
 
@@ -127,7 +127,7 @@ def analyze_route_stops(df, route_col='线路号', stops_col='ride_stops'):
 def plot_route_stops(df):
     # 1. 调用函数并打印结果前 10 行
     route_stats = analyze_route_stops(df)
-    print("[任务3] 每条线路的平均搭乘站点数及标准差（前10行）：")
+    print("\n[任务3] 每条线路的平均搭乘站点数及标准差（前10行）：")
     print(route_stats.head(10))  # 严格按照要求打印前 10 行结果
 
     # 2. 筛选并重新排序数据
@@ -183,6 +183,46 @@ def plot_route_stops(df):
     plt.savefig('route_stops.png', dpi=150, bbox_inches='tight')
     plt.show()
     print("[任务3] 已保存图像：route_stops.png")
-print("[任务2]:时间分布分析")
-task2_time_distribution(df)
+
+    #任务4:高峰小时系数PHF计算
+def phf_analysis(df):
+    print("\n[任务4]:高峰小时系数PHF计算")
+    hour_counts = df["hour"].value_counts()
+    peak_hour = hour_counts.idxmax()
+
+    peak_df = df[df["hour"] == peak_hour].copy()
+
+    peak_total = len(peak_df)
+
+    peak_df["minute"] = peak_df["交易时间"].dt.minute
+
+    # 这里的原理是用分钟数除以间隔（5或15）取整数商，这样就能把0-59分钟分别归类到对应的第几个时间小格子（箱子）里，实现按时间段打包统计。
+    peak_df["5min_bin"] = peak_df["minute"] // 5
+    max_5min_bin = peak_df.groupby("5min_bin").size().idxmax()
+    max_5min = peak_df.groupby("5min_bin").size().max()
+
+    peak_df["15min_bin"] = peak_df["minute"] // 15
+    max_15min_bin = peak_df.groupby("15min_bin").size().idxmax()
+    max_15min = peak_df.groupby("15min_bin").size().max()
+
+    start_5min = max_5min_bin * 5
+    end_5min = start_5min + 5
+    start_15min = max_15min_bin * 15
+    end_15min = start_15min + 15
+
+    # PHF的公式逻辑是用整个高峰小时的总客流量，除以“细分区间数乘以该区间内的最大客流量”。对于5分钟粒度一小时有12个区间，所以乘12；15分钟粒度一小时有4个区间，所以乘4。
+    phf5 = peak_total / (12 * max_5min)
+    phf15 = peak_total / (4 * max_15min)
+
+    print(f"高峰小时：{peak_hour}:00 ~ {peak_hour+1}:00，刷卡量：{peak_total}")
+    print(
+        f"最大5分钟刷卡量：{max_5min}（{peak_hour}:{start_5min:02d}~{peak_hour}:{end_5min:02d}），PHF5 = {peak_total} / (12 * {max_5min}) = {phf5:.4f}"
+    )
+    print(
+        f"最大15分钟刷卡量：{max_15min}（{peak_hour}:{start_15min:02d}~{peak_hour}:{end_15min:02d}），PHF15 = {peak_total} / (4 * {max_15min}) = {phf15:.4f}"
+    )
+
+    return peak_hour, phf5, phf15
+time_distribution(df)
 plot_route_stops(df)
+phf_analysis(df)
