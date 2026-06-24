@@ -8,7 +8,7 @@ print("[任务1]:数据预处理")
 # 1. 读取数据 & 基本信息输出
 df = pd.read_csv("ICData.csv")
 
-# 打印前5行（用于快速检查数据结构）
+# 打印前5行
 print("===== 数据前5行 =====")
 print(df.head().to_string())
 
@@ -98,7 +98,7 @@ def time_distribution(df):
 
     plt.grid(axis="y", linestyle="--", alpha=0.5)
 
-    # 单一图例（符合题目要求）
+    # 单一图例
     plt.legend(loc="upper right")
 
     plt.tight_layout()
