@@ -127,7 +127,7 @@ def analyze_route_stops(df, route_col='线路号', stops_col='ride_stops'):
 def plot_route_stops(df):
     # 1. 调用函数并打印结果前 10 行
     route_stats = analyze_route_stops(df)
-    print("\n[任务3] 每条线路的平均搭乘站点数及标准差（前10行）：")
+    print("\n[任务3]:每条线路的平均搭乘站点数及标准差（前10行）：")
     print(route_stats.head(10))  # 严格按照要求打印前 10 行结果
 
     # 2. 筛选并重新排序数据
@@ -182,7 +182,7 @@ def plot_route_stops(df):
     # 6. 保存图像，符合工程规范
     plt.savefig('route_stops.png', dpi=150, bbox_inches='tight')
     plt.show()
-    print("[任务3] 已保存图像：route_stops.png")
+    print("[任务3]:已保存图像：route_stops.png")
 
     #任务4:高峰小时系数PHF计算
 def phf_analysis(df):
@@ -244,7 +244,7 @@ def export_driver_info(df):
     # 获取20条线路的升序列表
     routes = sorted(df_filtered["线路号"].unique())
 
-    print("\n[任务5] 已生成20个文件路径如下：")
+    print("\n[任务5]:已生成20个文件路径如下：")
 
     for route in routes:
         route_df = df_filtered[df_filtered["线路号"] == route]
@@ -264,7 +264,78 @@ def export_driver_info(df):
 
         # 打印文件生成路径，确认全部输出成功
         print(f"成功生成文件路径: {file_path}")
+    # 任务6：服务绩效排名与热力图
+def performance_heatmap(df):
+
+    # 统计有效刷卡记录即刷卡类型为0的上车记录
+    valid_df = df[df["刷卡类型"] == 0]
+
+    # 1. 排名统计：分别找出四个维度的 Top 10，直接用 value_counts 降序取前10
+    driver_top10 = valid_df["驾驶员编号"].value_counts().head(10)
+    route_top10 = valid_df["线路号"].value_counts().head(10)
+    station_top10 = valid_df["上车站点"].value_counts().head(10)
+    vehicle_top10 = valid_df["车辆编号"].value_counts().head(10)
+
+    print("\n[任务6]：各维度 Top 10 服务排名:")
+    print("=====Drivers Top 10=====")
+    for i, (idx, val) in enumerate(driver_top10.items(), 1):
+        print(f"Top {i}: {int(idx)}  count={val}")
+
+    print("\n=====Routes Top 10=====")
+    for i, (idx, val) in enumerate(route_top10.items(), 1):
+        print(f"Top {i}: {int(idx)}  count={val}")
+
+    print("\n=====Boardings Station Top 10=====")
+    for i, (idx, val) in enumerate(station_top10.items(), 1):
+        print(f"Top {i}: {int(idx)}  count={val}")
+
+    print("\n=====Vehicles Top 10=====")
+    for i, (idx, val) in enumerate(vehicle_top10.items(), 1):
+        print(f"Top {i}: {int(idx)}  count={val}")
+    print("-" * 30)
+
+    # 2. 准备热力图数据：把刚才算出来的数值拼成一个 4x10 的 DataFrame
+    heatmap_data = pd.DataFrame({
+        "Driver": driver_top10.values,
+        "Route": route_top10.values,
+        "Boarding Station": station_top10.values,
+        "Vehicle": vehicle_top10.values
+    }).T  # 转置一下，让维度变成行
+
+    # 设置列名为 Top1 到 Top10
+    heatmap_data.columns = [f"Top{i}" for i in range(1, 11)]
+
+    # 3. 绘制热力图
+    plt.figure(figsize=(12, 5))
+
+    # 用 seaborn 画热力图，标上数字，颜色选题目要求的 YlOrRd
+    sns.heatmap(heatmap_data, annot=True, fmt="d", cmap="YlOrRd", linewidths=.5)
+
+    # 加上全英文的标题和副标题
+    plt.title("Top 10 Service Performance Heatmap\nComparison across Drivers, Routes, Stations, and Vehicles",
+              fontsize=14, pad=15)
+    plt.xlabel("Rank", fontsize=12)
+    plt.ylabel("Category", fontsize=12)
+
+    # x 轴标签旋转 0 度
+    plt.xticks(rotation=0)
+
+    # 保存图片
+    plt.savefig("performance_heatmap.png", dpi=150, bbox_inches='tight')
+    plt.show()
+    print("\n[任务6]：已保存图像：performance_heatmap.png")
+    # 4. 结论说明
+    conclusion = """
+[任务6]：结论说明
+从热力图中可以明显观察到，不同维度的服务绩效分布规律差异很大。
+首先，在“Route（线路）”和“Boarding Station（上车站点）”维度，Top 1 的客流量数据远超其他排名，呈现出非常明显的头部集中效应，说明城市中存在极少数异常繁忙的主干线路和核心枢纽站点。
+相比节点，“Driver（司机）”和“Vehicle（车辆）”维度的客流量从 Top 1 到 Top 10 递减得非常平缓，整体颜色过渡均匀。这说明公交公司的车辆排班和司机工作量分配相对比较均衡，没有出现某辆车或某个司机被过度使用的情况。
+    """
+    print(conclusion)
+
+#执行各任务函数模块
 time_distribution(df)
 plot_route_stops(df)
 phf_analysis(df)
 export_driver_info(df)
+performance_heatmap(df)
